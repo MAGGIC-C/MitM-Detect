@@ -2,6 +2,7 @@ import socket
 import struct
 from pathlib import Path
 import psutil
+from detector import ARPDetector 
 
 # Detectar interfaz wifi activa
 def detectInterface ():
@@ -22,6 +23,9 @@ if interfaz == None:
     exit(1)
 
 print(f"[INFO] Escuchando en la interfaz: {interfaz}")
+
+# Se crea el detector 
+detector = ARPDetector()
 
 # Protocolo Ethernet ARP
 # Constante  que representa el tipo de protocolo
@@ -68,9 +72,21 @@ try:
             src_mac = datosARP[8:14]
             src_ip = socket.inet_ntoa(datosARP[14:18])
             tipo = "Request" if op == 1 else "Reply"
+
+            # convertir mac a string
+            mac_str = src_mac.hex(':')
+            alerta = detector.analyze(src_ip, mac_str)
             print(f"ARP {tipo}: {src_ip} is at {src_mac.hex(':')}")
+            if alerta:
+                print("\n" + "="*50)
+                print(f"ALERTA: {alerta['rule']}")
+                print(f"   {alerta['description']}")
+                print(f"   MAC Atacante/Sospechosa: {alerta['attacker_mac']}")
+                print("="*50 + "\n")
+
 except KeyboardInterrupt:
     print("\n[INFO] Detenido por el usuario.")
 finally:
     sock.close()
     print("[INFO] Socket cerrado correctamente.")
+
