@@ -3,7 +3,7 @@ import time
 class ARPDetector: 
     def __init__(self, max_ips_per_mac=3, cooldown=30):
         self.registry = {} # Se crea la tabla arp vacía
-        self.mac_to_ips {} # mac -> set de ips 
+        self.mac_to_ips = {}
         self.max_ips_per_mac = max_ips_per_mac 
         self.cooldown = cooldown
         self._last_alert = {}
@@ -20,15 +20,15 @@ class ARPDetector:
         if sender_ip == "0.0.0.0": 
             return None
 
-        mac = sender.mac.lower()
+        mac = sender_mac.lower()
         now = time.time()
         known = self.registry.get(sender_ip)
 
         # Se registra la nueva ip 
         if known is None:
-            self.registry[seder_ip] = {"mac": mac, "first_seen": now, "last_seen": now}
-            self.mac_to_ips.setdefault(mac,set()).add(sender.ip)
-            return self._check_multi_ipc(mac,sender_ip)
+            self.registry[sender_ip] = {"mac": mac, "first_seen": now, "last_seen": now}
+            self.mac_to_ips.setdefault(mac, set()).add(sender_ip)
+            return self._check_multi_ip(mac, sender_ip)
 
         # IP ya conocida con la misma MAC no envía alerta, todo ok
         if known["mac"] == mac:
@@ -42,7 +42,7 @@ class ARPDetector:
         )
 
     def _check_multi_ip(self, mac, ip):
-        ips = self.mac_to_ips[mac]
+        ips = self.mac_to_ips.get(mac, set())
         if len(ips) > self.max_ips_per_mac:
             return self._raise(
                 "MAC_MULTI_IP", ip, None, mac,
@@ -53,11 +53,11 @@ class ARPDetector:
     def _raise(self, rule, ip, expected_mac, attacker_mac, description):
         key = (rule, attacker_mac)
         now = time.time()
-        if now - self._last_alert.get(key,0) < self.cooldown:
-            return None # Suprime la alerta es caso de repetirse 
+        if now - self._last_alert.get(key, 0) < self.cooldown:
+            return None # Suprime la alerta en caso de repetirse 
         self._last_alert[key] = now 
         return {
-            "rule": rule.
+            "rule": rule,
             "ip": ip,
             "expected_mac": expected_mac,
             "attacker_mac": attacker_mac,
