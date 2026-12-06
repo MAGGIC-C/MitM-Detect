@@ -1,9 +1,6 @@
 import socket
 import struct
-from pathlib import Path
-import psutil
 from detector import ARPDetector 
-import fcntl #para poner la interfaz en modo promiscuo
 import sys
 from logger_alertas import registrar_alerta
 
