@@ -3,7 +3,7 @@ from pathlib import Path
 from flask import Flask, jsonify, request
 
 # Misma ruta que usa logger_alertas.py (ejecutar ambos desde la misma carpeta)
-JSONL_FILE = Path("alertas.jsonl")
+JSONL_FILE = Path(__file__).resolve().parent / "alertas.jsonl"
 
 app = Flask(__name__)
 

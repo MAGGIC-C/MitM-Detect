@@ -1,9 +1,12 @@
 import json
 import logging
 from datetime import datetime
+from pathlib import Path
 
-LOG_FILE = "alertas.log"
-JSONL_FILE = "alertas.jsonl"
+
+BASE_DIR = Path(__file__).resolve().parent
+LOG_FILE = BASE_DIR / "alertas.log"
+JSONL_FILE = BASE_DIR / "alertas.jsonl"
 
 logger = logging.getLogger("mitm-detect")
 logger.setLevel(logging.WARNING)

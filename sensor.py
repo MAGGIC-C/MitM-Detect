@@ -3,6 +3,9 @@ import struct
 from detector import ARPDetector 
 import sys
 from logger_alertas import registrar_alerta
+import os
+import subprocess
+from pathlib import Path
 
 # Constantes de Linux para interfaces
 SIOCGIFFLAGS = 0x8913
@@ -36,8 +39,24 @@ def activar_promiscuo(sock: socket.socket, interfaz: str):
     mreq = struct.pack("iHH8s", socket.if_nametoindex(interfaz), PACKET_MR_PROMISC, 0, b"")
     sock.setsockopt(SOL_PACKET, PACKET_ADD_MEMBERSHIP, mreq)
 
+def iniciar_api():
+    python = str(VENV_PYTHON) if VENV_PYTHON.exists() else sys.executable
+    log = open(BASE_DIR / "api.log", "a")
+    return subprocess.Popen(
+        [python, str(BASE_DIR / "api.py")],
+        cwd=BASE_DIR,
+        stdout=log,
+        stderr=log,
+        user=os.environ.get("SUDO_USER"),  # la API corre sin root
+    )
+
 # Interfaz Wifi a usar se obtiene por argumento de linea de comandos
 interfaz = sys.argv[1]
+if len(sys.argv) < 2:
+    print("Uso: sudo python3 sensor.py <interfaz>")
+    sys.exit(1)
+interfaz = sys.argv[1]
+
 ip_gateway = get_ip_gateway()
 mac_gateway = get_mac_gateway(ip_gateway)
 
@@ -45,10 +64,16 @@ if interfaz == None:
     exit(1)
 
 print(f"[INFO] Escuchando en la interfaz: {interfaz}")
+api = iniciar_api()
+print("[INFO] API iniciada en http://127.0.0.1:5000")
 
 # Se crea el detector 
 detector = ARPDetector()
-detector.trust("192.168.0.1", mac_gateway)
+if ip_gateway and mac_gateway:
+    detector.trust(ip_gateway, mac_gateway)
+    print(f"[INFO] Gateway confiable: {ip_gateway} -> {mac_gateway}")
+else:
+    print("[AVISO] No se pudo obtener la MAC del gateway; no se protegerá de entrada.")
 
 # Protocolo Ethernet ARP
 # Constante  que representa el tipo de protocolo
@@ -118,6 +143,7 @@ try:
 except KeyboardInterrupt:
     print("\n[INFO] Detenido por el usuario.")
 finally:
+    api.terminate()
     sock.close()
     print("[INFO] Socket cerrado correctamente.")
 
