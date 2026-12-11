@@ -7,13 +7,18 @@ import os
 import subprocess
 from pathlib import Path
 
-# Constantes de Linux para interfaces
-SIOCGIFFLAGS = 0x8913
-SIOCSIFFLAGS = 0x8914
-IFF_PROMISC = 0x100
-
 BASE_DIR = Path(__file__).resolve().parent
 VENV_PYTHON = BASE_DIR / "venv" / "bin" / "python"
+
+# Protocolo Ethernet ARP
+# Constante  que representa el tipo de protocolo
+# [ MAC destino (6 bytes) | MAC origen (6 bytes) | EtherType (2 bytes) | payload... ]
+ETH_P_ARP = 0x0806
+
+SOL_PACKET = 263
+PACKET_ADD_MEMBERSHIP = 1
+PACKET_MR_PROMISC = 1
+
 
 def get_ip_gateway():
   # Obtiene la IP del gateway predeterminado leyendo /proc/net/route.
@@ -54,7 +59,6 @@ def iniciar_api():
     )
 
 # Interfaz Wifi a usar se obtiene por argumento de linea de comandos
-interfaz = sys.argv[1]
 if len(sys.argv) < 2:
     print("Uso: sudo python3 sensor.py <interfaz>")
     sys.exit(1)
@@ -63,12 +67,7 @@ interfaz = sys.argv[1]
 ip_gateway = get_ip_gateway()
 mac_gateway = get_mac_gateway(ip_gateway)
 
-if interfaz == None:
-    exit(1)
-
 print(f"[INFO] Escuchando en la interfaz: {interfaz}")
-api = iniciar_api()
-print("[INFO] API iniciada en http://127.0.0.1:5000")
 
 # Se crea el detector 
 detector = ARPDetector()
@@ -77,15 +76,6 @@ if ip_gateway and mac_gateway:
     print(f"[INFO] Gateway confiable: {ip_gateway} -> {mac_gateway}")
 else:
     print("[AVISO] No se pudo obtener la MAC del gateway; no se protegerá de entrada.")
-
-# Protocolo Ethernet ARP
-# Constante  que representa el tipo de protocolo
-# [ MAC destino (6 bytes) | MAC origen (6 bytes) | EtherType (2 bytes) | payload... ]
-ETH_P_ARP = 0x0806
-
-SOL_PACKET = 263
-PACKET_ADD_MEMBERSHIP = 1
-PACKET_MR_PROMISC = 1
 
 # Se crea el socket RAW en la capa de enlace (Caapa 2) AF.PACKET
 # SOCK_RAW es un socket crudo que racibe y envia tramas completas incluyendo la cabecera ethernet
@@ -97,6 +87,9 @@ sock.bind((interfaz, 0))
 
 activar_promiscuo(sock, interfaz)
 print(f"[INFO] Interfaz {interfaz} en modo promiscuo")
+
+api = iniciar_api()
+print("[INFO] API iniciada en http://127.0.0.1:5000")
 
 try:
     while True:
