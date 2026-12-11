@@ -12,6 +12,9 @@ SIOCGIFFLAGS = 0x8913
 SIOCSIFFLAGS = 0x8914
 IFF_PROMISC = 0x100
 
+BASE_DIR = Path(__file__).resolve().parent
+VENV_PYTHON = BASE_DIR / "venv" / "bin" / "python"
+
 def get_ip_gateway():
   # Obtiene la IP del gateway predeterminado leyendo /proc/net/route.
   with open("/proc/net/route") as fh:
